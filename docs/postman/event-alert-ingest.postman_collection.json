@@ -1,0 +1,228 @@
+{
+  "info": {
+    "name": "Event Alert — functional tests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Set collection variables INGEST_API_KEY, baseUrl (e.g. http://localhost:8080). Credentials are not stored in this file."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const runId = pm.variables.replaceIn('{{$timestamp}}');",
+          "pm.collectionVariables.set('runId', runId);",
+          "pm.collectionVariables.set('externalIdBn', 'postman-bn-' + runId);",
+          "pm.collectionVariables.set('externalIdMarket', 'postman-mkt-' + runId);",
+          "pm.collectionVariables.set('externalIdEq', 'postman-eq-' + runId);",
+          "pm.collectionVariables.set('externalIdDup', 'postman-dup-' + runId);"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "INGEST_API_KEY", "value": "" },
+    { "key": "runId", "value": "" },
+    { "key": "lastEventId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Ingest — BREAKING_NEWS (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 201', () => pm.response.to.have.status(201));",
+              "const body = pm.response.json();",
+              "pm.expect(body.id).to.be.a('string');",
+              "pm.collectionVariables.set('lastEventId', body.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{INGEST_API_KEY}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source\": \"postman\",\n  \"externalId\": \"{{externalIdBn}}\",\n  \"eventType\": \"BREAKING_NEWS\",\n  \"occurredAt\": \"2025-06-01T12:00:00Z\",\n  \"title\": \"Postman headline\"\n}"
+        },
+        "url": "{{baseUrl}}/api/events"
+      }
+    },
+    {
+      "name": "Ingest — MARKET_MOVEMENT (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 201', () => pm.response.to.have.status(201));",
+              "pm.expect(pm.response.json().id).to.be.a('string');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{INGEST_API_KEY}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source\": \"postman\",\n  \"externalId\": \"{{externalIdMarket}}\",\n  \"eventType\": \"MARKET_MOVEMENT\",\n  \"occurredAt\": \"2025-06-01T12:00:00Z\",\n  \"title\": \"Move\",\n  \"symbol\": \"aapl\",\n  \"changePercent\": -1.5\n}"
+        },
+        "url": "{{baseUrl}}/api/events"
+      }
+    },
+    {
+      "name": "Ingest — EARTHQUAKE (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{INGEST_API_KEY}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source\": \"postman\",\n  \"externalId\": \"{{externalIdEq}}\",\n  \"eventType\": \"EARTHQUAKE\",\n  \"occurredAt\": \"2025-06-01T12:00:00Z\",\n  \"title\": \"Quake\",\n  \"magnitude\": 4.2\n}"
+        },
+        "url": "{{baseUrl}}/api/events"
+      }
+    },
+    {
+      "name": "Ingest — missing API key (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('status 401', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{}" },
+        "url": "{{baseUrl}}/api/events"
+      }
+    },
+    {
+      "name": "Ingest — unknown property (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 400', () => pm.response.to.have.status(400));",
+              "pm.expect(pm.response.json().code).to.eql('VALIDATION_ERROR');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{INGEST_API_KEY}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source\": \"postman\",\n  \"externalId\": \"bad-unknown-{{runId}}\",\n  \"eventType\": \"BREAKING_NEWS\",\n  \"occurredAt\": \"2025-06-01T12:00:00Z\",\n  \"title\": \"x\",\n  \"extra\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/events"
+      }
+    },
+    {
+      "name": "Ingest — incompatible null magnitude on BREAKING_NEWS (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{INGEST_API_KEY}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source\": \"postman\",\n  \"externalId\": \"bad-null-{{runId}}\",\n  \"eventType\": \"BREAKING_NEWS\",\n  \"occurredAt\": \"2025-06-01T12:00:00Z\",\n  \"title\": \"x\",\n  \"magnitude\": null\n}"
+        },
+        "url": "{{baseUrl}}/api/events"
+      }
+    },
+    {
+      "name": "Ingest — duplicate (409 DUPLICATE_EVENT)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 409', () => pm.response.to.have.status(409));",
+              "pm.expect(pm.response.json().code).to.eql('DUPLICATE_EVENT');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{INGEST_API_KEY}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source\": \"postman\",\n  \"externalId\": \"{{externalIdDup}}\",\n  \"eventType\": \"BREAKING_NEWS\",\n  \"occurredAt\": \"2025-06-01T12:00:00Z\",\n  \"title\": \"First\"\n}"
+        },
+        "url": "{{baseUrl}}/api/events"
+      }
+    },
+    {
+      "name": "Ingest — duplicate repeat (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 409', () => pm.response.to.have.status(409));",
+              "pm.expect(pm.response.json().code).to.eql('DUPLICATE_EVENT');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-API-Key", "value": "{{INGEST_API_KEY}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"source\": \"postman\",\n  \"externalId\": \"{{externalIdDup}}\",\n  \"eventType\": \"BREAKING_NEWS\",\n  \"occurredAt\": \"2025-06-01T12:00:00Z\",\n  \"title\": \"Changed title should not matter\"\n}"
+        },
+        "url": "{{baseUrl}}/api/events"
+      }
+    }
+  ]
+}

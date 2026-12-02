@@ -37,13 +37,13 @@ Record commands, outcomes, and notes per increment. Do not claim passes without 
 | CSRF | `SecurityIntegrationTest` | Cookie + header flow via `GET /api/csrf`; 403 without/invalid token on `POST /api/alerts`; GET without CSRF OK | Passed (real cookie exchange, not mock CSRF post-processor only) | Yes |
 | API key compare | Code review | `MessageDigest.isEqual` | Implemented | Yes |
 
-**Full working tree (Inc 2 + Inc 3 unstaged):** `mvn verify` — **49 tests, 0 failures** (2026-12-02).
+**Stub isolation fix (79bbfd6 + follow-up):** production JAR contains no test operator stubs (`src/test/java` only).
 
-## Increment 3 — Event ingest (local; not committed)
+## Increment 3 — Event ingest
 
 | Check | Command / action | Expected | Actual | Pass? |
 |-------|------------------|----------|--------|-------|
-| Ingest matrix | `EventIngestIntegrationTest` | Types, validation, dedup, concurrent duplicate, auth | 10 tests, 0 failures | Yes |
-| Unknown JSON | Test | 400 | Passed | Yes |
-| Duplicate | Test | 409 `DUPLICATE_EVENT` | Passed | Yes |
-| Concurrent | Test | One 201, one 409; single row | Passed (`RestClient`, random port) | Yes |
+| Full verify | `mvn verify` | All tests green | **66 tests, 0 failures** (2026-12-02) | Yes |
+| Ingest matrix | `EventIngestIntegrationTest`, `EventIngestValidationIntegrationTest` | Types, strict JSON, dedup, concurrent duplicate, auth | Passed | Yes |
+| Duplicate detection unit | `EventIngestServiceDuplicateDetectionTest` | Targeted constraint only | Passed | Yes |
+| Postman | Newman / manual | Collection with test scripts | Newman not run in CI; collection under `docs/postman/` with prerequest IDs | Documented |

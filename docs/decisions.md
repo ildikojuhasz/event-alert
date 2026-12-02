@@ -84,7 +84,7 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 
 **Test-only stubs:** `OperatorEndpointStubs` lives in `src/test/java`, imported only by `SecurityIntegrationTest`, so production artifacts exclude stand-in operator routes.
 
-## Increment 3 — event ingest (implementation ready; uncommitted pending review)
+## Increment 3 — event ingest
 
 | Item | Decision |
 |------|----------|
@@ -93,3 +93,6 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Dedup | DB `UNIQUE (source, external_id)` → `409` `DUPLICATE_EVENT` (incl. concurrent); no overwrite |
 | Validation | Unknown JSON rejected (`fail-on-unknown-properties`); ISO-8601 `occurredAt` with `Z` or offset; type-specific fields; lengths vs DB; `symbol` normalized `Locale.ROOT` uppercase |
 | `changePercent` | Signed % vs previous session official close (documented; no `changePercentBasis`) |
+| JSON | Spring Boot 4 uses **Jackson 3** (`tools.jackson`); ingest parses `JsonNode` via `EventIngestRequestParser` (strict types + explicit-null tracking). Global `fail-on-unknown-properties` remains for future DTOs. |
+| Normalization | `source` and `externalId` trimmed before deduplication/persistence; optional blank `summary` omitted |
+| Dedup mapping | `ConstraintViolationException.getConstraintName()` when present; H2 message fallback only for `UK_EVENTS_SOURCE_EXTERNAL_ID` (see `EventIngestService`) |
