@@ -82,7 +82,7 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Operator password | BCrypt in-memory user (plaintext from env) |
 | Rejected | JWT, refresh tokens, DB users, CSRF disabled for Postman convenience, single combined filter chain |
 
-**Test profile:** `OperatorEndpointStubs` (`@Profile("test")`) stubs allowlisted operator routes for authorization tests without implementing business APIs.
+**Test-only stubs:** `OperatorEndpointStubs` lives in `src/test/java`, imported only by `SecurityIntegrationTest`, so production artifacts exclude stand-in operator routes.
 
 ## Increment 3 — event ingest (implementation ready; uncommitted pending review)
 
