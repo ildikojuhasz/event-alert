@@ -24,7 +24,12 @@
     { "key": "baseUrl", "value": "http://localhost:8080" },
     { "key": "INGEST_API_KEY", "value": "" },
     { "key": "runId", "value": "" },
-    { "key": "lastEventId", "value": "" }
+    { "key": "lastEventId", "value": "" },
+    { "key": "OPERATOR_USERNAME", "value": "" },
+    { "key": "OPERATOR_PASSWORD", "value": "" },
+    { "key": "alertId", "value": "" },
+    { "key": "csrfToken", "value": "" },
+    { "key": "alertRunId", "value": "" }
   ],
   "item": [
     {
@@ -223,6 +228,195 @@
         },
         "url": "{{baseUrl}}/api/events"
       }
+    },
+    {
+      "name": "Alert workflow",
+      "item": [
+        {
+          "name": "1. GET /api/csrf",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.collectionVariables.set('csrfToken', b.token);",
+                  "pm.test('csrf cookie present', () => pm.expect(pm.cookies.get('XSRF-TOKEN')).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/csrf"
+          }
+        },
+        {
+          "name": "2. POST /api/alerts (create)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('alertRunId', pm.variables.replaceIn('{{$timestamp}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('alertId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman alert {{alertRunId}}\",\n  \"enabled\": true,\n  \"eventType\": \"MARKET_MOVEMENT\",\n  \"criteriaSymbol\": \"msft\",\n  \"emailTo\": \"ops@example.com\",\n  \"slackEnabled\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/alerts"
+          }
+        },
+        {
+          "name": "3. GET /api/alerts/{id}",
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/alerts/{{alertId}}"
+          }
+        },
+        {
+          "name": "4. PUT /api/alerts/{id} (type change)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.expect(pm.response.json().eventType).to.eql('EARTHQUAKE');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman quake {{alertRunId}}\",\n  \"enabled\": true,\n  \"eventType\": \"EARTHQUAKE\",\n  \"minMagnitude\": 0,\n  \"slackEnabled\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/alerts/{{alertId}}"
+          }
+        },
+        {
+          "name": "5. POST /api/alerts without CSRF (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('403', () => pm.response.to.have.status(403));"]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/api/alerts"
+          }
+        },
+        {
+          "name": "6. DELETE /api/alerts/{id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "DELETE",
+            "header": [{ "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/api/alerts/{{alertId}}"
+          }
+        },
+        {
+          "name": "7. GET /api/alerts/{id} after delete (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/alerts/{{alertId}}"
+          }
+        }
+      ]
     }
   ]
 }

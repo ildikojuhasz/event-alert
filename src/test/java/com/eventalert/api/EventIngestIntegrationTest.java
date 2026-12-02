@@ -46,11 +46,15 @@ class EventIngestIntegrationTest {
     @Autowired
     private EventRecordRepository eventRecordRepository;
 
+    @Autowired
+    private com.eventalert.repository.DeliveryRecordRepository deliveryRecordRepository;
+
     @Value("${local.server.port}")
     private int port;
 
     @BeforeEach
     void cleanEvents() {
+        deliveryRecordRepository.deleteAll();
         eventRecordRepository.deleteAll();
     }
 

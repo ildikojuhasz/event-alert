@@ -1,45 +1,16 @@
 package com.eventalert.security;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Stand-in operator routes for {@link SecurityIntegrationTest} only. */
+/** Stand-in operator routes not implemented yet (security tests only). */
 @RestController
 class SecurityOperatorStubController {
 
     @GetMapping("/api/events")
     ResponseEntity<String> listEvents() {
         return ResponseEntity.ok("events");
-    }
-
-    @GetMapping("/api/alerts")
-    ResponseEntity<String> listAlerts() {
-        return ResponseEntity.ok("alerts");
-    }
-
-    @PostMapping("/api/alerts")
-    ResponseEntity<String> createAlert() {
-        return ResponseEntity.ok("created");
-    }
-
-    @GetMapping("/api/alerts/{id}")
-    ResponseEntity<String> getAlert(@PathVariable String id) {
-        return ResponseEntity.ok(id);
-    }
-
-    @PutMapping("/api/alerts/{id}")
-    ResponseEntity<String> updateAlert(@PathVariable String id) {
-        return ResponseEntity.ok(id);
-    }
-
-    @DeleteMapping("/api/alerts/{id}")
-    ResponseEntity<String> deleteAlert(@PathVariable String id) {
-        return ResponseEntity.ok(id);
     }
 
     @GetMapping("/api/deliveries")

@@ -96,3 +96,18 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | JSON | Spring Boot 4 uses **Jackson 3** (`tools.jackson`); ingest parses `JsonNode` via `EventIngestRequestParser` (strict types + explicit-null tracking). Global `fail-on-unknown-properties` remains for future DTOs. |
 | Normalization | `source` and `externalId` trimmed before deduplication/persistence; optional blank `summary` omitted |
 | Dedup mapping | `ConstraintViolationException.getConstraintName()` when present; H2 message fallback only for `UK_EVENTS_SOURCE_EXTERNAL_ID` (see `EventIngestService`) |
+
+## Increment 4 — alert management REST
+
+| Item | Decision |
+|------|----------|
+| Transport | `JsonNode` + `AlertRequestParser` (Jackson 3 / strict types, incompatible explicit nulls) |
+| IDs | `AlertIdParser` — canonical UUID string only (`400`); `404` when absent |
+| PUT | Full replace via `applyConfiguration()`; `markUpdated()` before save (no `@PreUpdate` on `updatedAt`); timestamps truncated to **microseconds** to match H2 JDBC / JSON |
+| Response | `AlertResponse.from()` omits incompatible criteria fields; `@JsonInclude(NON_NULL)` |
+| DELETE | Hard delete; delivery history keeps `alert_id` + `alert_name` |
+| Channels | At least one of configured `emailTo` or `slackEnabled=true` |
+| Keywords | Max 255 chars after trim; optional on `BREAKING_NEWS` |
+| Market symbol | Empty/whitespace `criteriaSymbol` → `400`; omit/null → unrestricted |
+| Email | Jakarta Mail `InternetAddress` syntactic validation only (single address; no deliverability check) |
+| CSRF cookie | Default `CookieCsrfTokenRepository` (**HttpOnly**); token via `GET /api/csrf` body |

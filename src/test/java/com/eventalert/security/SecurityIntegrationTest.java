@@ -109,7 +109,6 @@ class SecurityIntegrationTest {
         return Stream.of(
                 Arguments.of(get("/api/events")),
                 Arguments.of(get("/api/alerts")),
-                Arguments.of(get("/api/alerts/550e8400-e29b-41d4-a716-446655440000")),
                 Arguments.of(get("/api/deliveries")),
                 Arguments.of(get("/admin")));
     }
@@ -145,6 +144,7 @@ class SecurityIntegrationTest {
         Cookie cookie = result.getResponse().getCookie("XSRF-TOKEN");
         assertThat(cookie).isNotNull();
         assertThat(cookie.getValue()).isNotBlank();
+        assertThat(cookie.isHttpOnly()).isTrue();
     }
 
     @Test
@@ -166,8 +166,18 @@ class SecurityIntegrationTest {
         mockMvc.perform(post("/api/alerts")
                         .with(httpBasic(OPERATOR_USER, OPERATOR_PASSWORD))
                         .cookie(csrfCookie)
-                        .header("X-XSRF-TOKEN", token))
-                .andExpect(status().isOk());
+                        .header("X-XSRF-TOKEN", token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                """
+                                {
+                                  "name": "csrf-test",
+                                  "enabled": true,
+                                  "eventType": "BREAKING_NEWS",
+                                  "slackEnabled": true
+                                }
+                                """))
+                .andExpect(status().isCreated());
     }
 
     @Test

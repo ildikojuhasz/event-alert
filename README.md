@@ -38,7 +38,7 @@ Do not commit secrets or real `.env` files.
 Operator mutating calls use **HTTP Basic** plus **cookie CSRF** (stateless auth; CSRF is not skipped).
 
 1. `GET /api/csrf` with operator Basic auth.
-2. Read JSON `token` and store the `XSRF-TOKEN` cookie from the response.
+2. Read JSON `token` and store the `XSRF-TOKEN` cookie from the response (the cookie is **HttpOnly**; use the JSON `token` for the header).
 3. On `POST` / `PUT` / `DELETE` to operator routes, send:
    - `Authorization: Basic …`
    - Cookie `XSRF-TOKEN=<value from step 2>`

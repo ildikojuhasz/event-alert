@@ -36,8 +36,12 @@ class EventIngestValidationIntegrationTest {
     @Autowired
     private EventRecordRepository eventRecordRepository;
 
+    @Autowired
+    private com.eventalert.repository.DeliveryRecordRepository deliveryRecordRepository;
+
     @BeforeEach
     void cleanEvents() {
+        deliveryRecordRepository.deleteAll();
         eventRecordRepository.deleteAll();
     }
 

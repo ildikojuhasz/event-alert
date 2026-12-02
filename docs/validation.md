@@ -47,3 +47,14 @@ Record commands, outcomes, and notes per increment. Do not claim passes without 
 | Ingest matrix | `EventIngestIntegrationTest`, `EventIngestValidationIntegrationTest` | Types, strict JSON, dedup, concurrent duplicate, auth | Passed | Yes |
 | Duplicate detection unit | `EventIngestServiceDuplicateDetectionTest` | Targeted constraint only | Passed | Yes |
 | Postman | Newman / manual | Collection with test scripts | Newman not run in CI; collection under `docs/postman/` with prerequest IDs | Documented |
+
+## Increment 4 — Alert REST
+
+| Check | Command / action | Expected | Actual | Pass? |
+|-------|------------------|----------|--------|-------|
+| Full verify | `mvn verify` | All tests green | **91 tests, 0 failures** (2026-12-02) | Yes |
+| CRUD + validation | `AlertIntegrationTest`, `AlertValidationIntegrationTest` | D16–D22 corrections, CSRF HttpOnly, matrix coverage | Passed | Yes |
+| Security regression | `SecurityIntegrationTest` | HttpOnly `XSRF-TOKEN`; producer/operator separation | Passed | Yes |
+| Postman | Newman / manual | Ingest + alert workflow in `docs/postman/` | **Not executed** (Newman unavailable in agent environment) | Documented |
+| HTTP smoke | Manual PowerShell against running app | Ingest + CSRF + alert CRUD | Ingest **200**; CSRF cookie **HttpOnly**; alert POST **401** (session did not retain CSRF cookie + Basic in one `Invoke-RestMethod` flow — coverage via integration tests) | Partial |
+| Review corrections | Code review D16–D25 | Approved fixes only | Implemented; post-commit fix for D18 DB microsecond alignment | Yes |
