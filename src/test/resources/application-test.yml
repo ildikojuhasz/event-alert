@@ -1,11 +1,11 @@
 spring:
   datasource:
-    url: jdbc:h2:mem:eventalert-test;DB_CLOSE_DELAY=-1
+    url: jdbc:h2:mem:eventalert-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: validate
   flyway:
-    enabled: false
+    enabled: true
 
 app:
   delivery:

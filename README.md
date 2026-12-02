@@ -45,4 +45,8 @@ mvn verify
 mvn spring-boot:run
 ```
 
+Set all `app.security` and delivery variables (see `.env.example`) before running. Spring Boot does not load `.env` automatically.
+
+**Flyway:** If you previously started the app against an older `V1__initial_schema.sql`, delete the local `./data/` directory so Flyway can apply the current migration (do not disable checksum validation).
+
 Local delivery mode defaults to `SIMULATED` via `application.yml`.
