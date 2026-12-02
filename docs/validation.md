@@ -25,11 +25,25 @@ Record commands, outcomes, and notes per increment. Do not claim passes without 
 
 ## Increment 2 — Security
 
+**Milestone (Inc 2 only, before ingest API staged):** `mvn verify` excluding `EventIngestIntegrationTest` — **39 tests, 0 failures** (2026-12-02).
+
 | Check | Command / action | Expected | Actual | Pass? |
 |-------|------------------|----------|--------|-------|
-| Full verify | `mvn verify` | All tests green | 17 tests, 0 failures (2026-12-02) | Yes |
-| Ingest auth | `SecurityIntegrationTest` | 401 without/invalid key | Passed | Yes |
-| Operator auth | `SecurityIntegrationTest` | 401 without Basic on `/api/*`, `/admin` | Passed | Yes |
+| Credential binding | `AppSecurityPropertiesValidationTest` | Fail bind + Jakarta violations for blank `ingestApiKey`, `operatorUsername`, `operatorPassword` | Passed (8 cases) | Yes |
+| Ingest auth | `SecurityIntegrationTest` | 401 without/invalid key; producer POST without CSRF | Passed | Yes |
+| Operator auth | `SecurityIntegrationTest` | 401 invalid/missing Basic | Passed | Yes |
 | Separation | Tests | Ingest key cannot access operator routes; Basic cannot ingest | Passed | Yes |
-| Deny default | `GET /health` | 403 with valid operator | Passed | Yes |
-| Blank credentials | Startup test | Application fails | `missingIngestApiKeyPreventsApplicationStartup` | Yes |
+| Allowlist | Parameterized | Approved GET/POST/PUT/DELETE routes; nested paths denied | Passed | Yes |
+| CSRF | `SecurityIntegrationTest` | Cookie + header flow via `GET /api/csrf`; 403 without/invalid token on `POST /api/alerts`; GET without CSRF OK | Passed (real cookie exchange, not mock CSRF post-processor only) | Yes |
+| API key compare | Code review | `MessageDigest.isEqual` | Implemented | Yes |
+
+**Full working tree (Inc 2 + Inc 3 unstaged):** `mvn verify` — **49 tests, 0 failures** (2026-12-02).
+
+## Increment 3 — Event ingest (local; not committed)
+
+| Check | Command / action | Expected | Actual | Pass? |
+|-------|------------------|----------|--------|-------|
+| Ingest matrix | `EventIngestIntegrationTest` | Types, validation, dedup, concurrent duplicate, auth | 10 tests, 0 failures | Yes |
+| Unknown JSON | Test | 400 | Passed | Yes |
+| Duplicate | Test | 409 `DUPLICATE_EVENT` | Passed | Yes |
+| Concurrent | Test | One 201, one 409; single row | Passed (`RestClient`, random port) | Yes |

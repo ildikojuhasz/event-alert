@@ -33,6 +33,21 @@ mvn spring-boot:run
 
 Do not commit secrets or real `.env` files.
 
+### Operator CSRF (Postman / REST clients)
+
+Operator mutating calls use **HTTP Basic** plus **cookie CSRF** (stateless auth; CSRF is not skipped).
+
+1. `GET /api/csrf` with operator Basic auth.
+2. Read JSON `token` and store the `XSRF-TOKEN` cookie from the response.
+3. On `POST` / `PUT` / `DELETE` to operator routes, send:
+   - `Authorization: Basic …`
+   - Cookie `XSRF-TOKEN=<value from step 2>`
+   - Header `X-XSRF-TOKEN: <token from step 2>`
+
+Producer ingest (`POST /api/events`) uses only `X-API-Key` — no CSRF.
+
+Use HTTPS in non-local environments so CSRF cookies are not sent over cleartext.
+
 ## Build and test
 
 ```bash

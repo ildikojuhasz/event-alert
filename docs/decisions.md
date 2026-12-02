@@ -71,10 +71,25 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 
 | Item | Decision |
 |------|----------|
-| Producer | `X-API-Key` header; valid only for `POST /api/events` |
-| Operator | HTTP Basic; `/api/**` (except ingest path semantics) and `/admin/**` |
-| Credentials | `@NotBlank` on `app.security.*`; context fails if blank |
-| Default policy | `denyAll()` for unlisted routes |
-| CSRF | Ignored for `/api/**` (Basic/API clients); admin is GET-only until Increment 8; document re-evaluation for mutating admin forms |
+| Filter chains | **Two** `@Order`ed `SecurityFilterChain` beans: (1) `POST /api/events` only — API key, `INGEST`, CSRF off, no HTTP Basic; (2) all other requests — HTTP Basic, cookie CSRF, method-specific allowlist, `denyAll()` default |
+| Producer | `X-API-Key` header; constant-time compare via `MessageDigest.isEqual` (UTF-8 bytes); principal `ingest-producer` (no secrets in principal/logs) |
+| Operator | HTTP Basic; authorities `OPERATOR` on allowlisted methods/paths only |
+| Credentials | `@NotBlank` on `app.security.*`; binding fails on missing/blank/whitespace (`ApplicationContextRunner` + Jakarta Validation tests) |
+| CSRF | `CookieCsrfTokenRepository` (`httpOnly=false`, path `/`) on operator chain; `GET /api/csrf` (operator) materializes token + `XSRF-TOKEN` cookie; state-changing operator requests require `X-XSRF-TOKEN` header + cookie; safe GETs without submitted CSRF |
+| HTTPS | Cookie CSRF assumes HTTPS in non-local deployment (`Secure` flag behavior per Spring Security defaults + reverse proxy) |
+| Postman (operator writes) | `GET /api/csrf` with Basic auth → copy `token` and `Set-Cookie: XSRF-TOKEN` → send both on `POST`/`PUT`/`DELETE` to operator APIs |
 | Sessions | `STATELESS` |
-| Operator password | BCrypt-hashed in-memory user (env provides plaintext) |
+| Operator password | BCrypt in-memory user (plaintext from env) |
+| Rejected | JWT, refresh tokens, DB users, CSRF disabled for Postman convenience, single combined filter chain |
+
+**Test profile:** `OperatorEndpointStubs` (`@Profile("test")`) stubs allowlisted operator routes for authorization tests without implementing business APIs.
+
+## Increment 3 — event ingest (implementation ready; uncommitted pending review)
+
+| Item | Decision |
+|------|----------|
+| Endpoint | `POST /api/events` (producer chain) |
+| Response | `201` + `{ "id": "<uuid>" }` only after persist; `PENDING` status |
+| Dedup | DB `UNIQUE (source, external_id)` → `409` `DUPLICATE_EVENT` (incl. concurrent); no overwrite |
+| Validation | Unknown JSON rejected (`fail-on-unknown-properties`); ISO-8601 `occurredAt` with `Z` or offset; type-specific fields; lengths vs DB; `symbol` normalized `Locale.ROOT` uppercase |
+| `changePercent` | Signed % vs previous session official close (documented; no `changePercentBasis`) |
