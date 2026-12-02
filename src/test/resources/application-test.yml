@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:eventalert-test;DB_CLOSE_DELAY=-1
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  flyway:
+    enabled: false
+
+app:
+  delivery:
+    mode: SIMULATED
+  security:
+    ingest-api-key: test-ingest-key
+    operator-username: test-operator
+    operator-password: test-operator-password

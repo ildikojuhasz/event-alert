@@ -1,0 +1,48 @@
+# Event Alert MVP
+
+Single-tenant service: ingest world events, match global alerts, deliver email and Slack notifications.
+
+## Documentation
+
+| Document | Purpose |
+|----------|---------|
+| [docs/requirements.md](docs/requirements.md) | Approved functional scope (summary) |
+| [docs/decisions.md](docs/decisions.md) | Engineering decisions and limitations |
+| [docs/validation.md](docs/validation.md) | Validation evidence per increment |
+| [docs/execution-plan.md](docs/execution-plan.md) | Stack, architecture, increments, time budget |
+| [docs/process/prompt-log.md](docs/process/prompt-log.md) | AI prompt history (submission artifact) |
+
+## Prerequisites
+
+- Java 21
+- Maven 3.6.3+
+
+## Configuration
+
+Spring Boot does **not** load a project-root `.env` file automatically. Use [.env.example](.env.example) as a reference and set environment variables in your shell or IDE before `mvn spring-boot:run`.
+
+**Windows PowerShell (current session):**
+
+```powershell
+$env:INGEST_API_KEY = "your-ingest-key"
+$env:OPERATOR_USERNAME = "operator"
+$env:OPERATOR_PASSWORD = "change-me"
+$env:DELIVERY_MODE = "SIMULATED"
+mvn spring-boot:run
+```
+
+Do not commit secrets or real `.env` files.
+
+## Build and test
+
+```bash
+mvn verify
+```
+
+## Run
+
+```bash
+mvn spring-boot:run
+```
+
+Local delivery mode defaults to `SIMULATED` via `application.yml`.
