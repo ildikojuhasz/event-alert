@@ -78,4 +78,18 @@ Record commands, outcomes, and notes per increment. Do not claim passes without 
 | Unit matrix | `AlertMatcherTest` | M2–M4 rules, 0/1/N matches | Passed | Yes |
 | Repository + lazy keywords | `AlertMatchingIntegrationTest` | Keywords loaded inside `@Transactional` read | Passed | Yes |
 | Full verify | `mvn verify` | All tests green | **121 tests**, 0 failures (2026-12-03) | Yes |
-| Wiring to ingest/processor | Code review | Matcher only; no async notify | Not wired yet | By design |
+| Wiring to ingest/processor | Code review | Matcher only; no async notify | Not wired at Inc 5 | Yes |
+| Postman (manual) | Alert Workflow | Full pass after CSRF sync | **All steps passed** (2026-12-03) | Yes |
+
+## Increment 6 — Async processor
+
+| Check | Command / action | Expected | Actual | Pass? |
+|-------|------------------|----------|--------|-------|
+| Full verify | `mvn verify` | All tests green | **143 tests**, 0 failures (2026-12-03) | Yes |
+| Corrections D31–D38 | Review items | Validation, rollback, recipient, scheduler isolation | Implemented | Yes |
+| Notifications | Code review | Planning only until Inc 7 | By design | Yes |
+| Processing matrix | `EventProcessingIntegrationTest` + related | Claim, plan, channels, no dup, stuck PROCESSING | Passed | Yes |
+| Scheduler | `EventProcessingSchedulerIntegrationTest` | Awaitility + enabled scheduler | Passed | Yes |
+| Failure path | `EventProcessingFailureIntegrationTest` | `FAILED` persisted | Passed | Yes |
+| Restart | `EventProcessingRestartIntegrationTest` | `PENDING` after context restart | Passed | Yes |
+| Notifications | Code review | No SMTP/Slack execution | Not implemented (Inc 7) | By design |

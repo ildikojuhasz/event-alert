@@ -51,7 +51,7 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Dedup | `UNIQUE (source, external_id)` on `events` |
 | Delivery history | Immutable `alert_id` (UUID) + `alert_name` on `delivery_records`; **no FK** to `alerts` (hard delete alerts) |
 | Indexes | `events.processing_status`, `delivery_records.event_id` only |
-| Repositories | JPA built-in methods only (YAGNI); no pending-event query until Increment 6 |
+| Repositories | JPA built-in methods only (YAGNI) through Increment 5 |
 | Local Flyway checksum | If `./data/` was migrated before V1 edits: delete `./data/` and re-run; do **not** disable checksum validation |
 
 **Alternatives rejected:** soft delete, alert restoration, delivery→alert JPA association.
@@ -124,3 +124,21 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Market | Optional exact symbol + optional `abs(changePercent) >= minAbsChangePercent` (AND when both set) |
 | Earthquake | Optional inclusive `magnitude >= minMagnitude` |
 | Limitations | Substring keywords only; no semantic matching; missing numeric event fields fail threshold criteria |
+
+## Increment 6 — asynchronous event processing
+
+| Item | Decision |
+|------|----------|
+| Ingest | Unchanged: **201** + `PENDING` only; matching not synchronous |
+| Worker | Single instance; `EventProcessorScheduler` + `fixedDelay` poll; `max-events-per-poll` bound |
+| Scheduler tests | Disabled in `test` profile; per-test enable for Awaitility |
+| Claim | `EventClaimService` `@Transactional`: oldest `PENDING` → `PROCESSING`, commit |
+| Planning | `EventDeliveryPlanningService` `@Transactional`: match at processing time; create `PENDING` deliveries; **COMPLETED** only when zero matches |
+| Pending deliveries | Events with planned deliveries stay **`PROCESSING`** until Increment 7 executes notifications |
+| Orchestration | `EventProcessingOrchestrator` non-transactional; calls separate transactional services (no self-invocation) |
+| Failure | `EventProcessingFailureService` marks `FAILED` in a fresh transaction after planning errors |
+| Restart | No reset of stuck `PROCESSING`; `PENDING` reclaimed after restart |
+| Query | `findFirstByProcessingStatusOrderByCreatedAtAsc(PENDING)` |
+| Email recipient | Flyway V2 `delivery_records.email_recipient` captured at planning; immutable |
+| Failure logging | Orchestrator logs processing errors; `markFailed` silent; FAILED persistence not guaranteed if DB unavailable |
+| Config validation | `@Positive` on `pollIntervalMs` and `maxEventsPerPoll` |

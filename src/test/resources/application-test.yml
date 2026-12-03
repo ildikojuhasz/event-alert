@@ -8,6 +8,10 @@ spring:
     enabled: true
 
 app:
+  processing:
+    scheduler-enabled: false
+    poll-interval-ms: 100
+    max-events-per-poll: 1
   delivery:
     mode: SIMULATED
   security:

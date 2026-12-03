@@ -58,6 +58,7 @@ class ApplicationContextRestartPersistenceTest {
                         "--app.security.ingest-api-key=test-ingest-key",
                         "--app.security.operator-username=test-operator",
                         "--app.security.operator-password=test-operator-password",
+                        "--app.processing.scheduler-enabled=false",
                         "--server.port=0");
     }
 

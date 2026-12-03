@@ -80,7 +80,9 @@ class PersistenceIntegrationTest {
         EventRecord event = sampleEvent("usgs", "evt-100");
         event = eventRecordRepository.saveAndFlush(event);
 
-        DeliveryRecord delivery = new DeliveryRecord(event, alert, DeliveryChannel.EMAIL, DeliveryStatus.PENDING);
+        DeliveryRecord delivery =
+                new DeliveryRecord(
+                        event, alert, DeliveryChannel.EMAIL, DeliveryStatus.PENDING, alert.getEmailTo());
         delivery = deliveryRecordRepository.saveAndFlush(delivery);
         UUID deliveryId = delivery.getId();
         entityManager.clear();

@@ -45,19 +45,24 @@ public class DeliveryRecord {
     @Column(name = "error_message", length = 1024)
     private String errorMessage;
 
+    @Column(name = "email_recipient", length = 320, updatable = false)
+    private String emailRecipient;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     protected DeliveryRecord() {
     }
 
-    public DeliveryRecord(EventRecord event, Alert alert, DeliveryChannel channel, DeliveryStatus status) {
+    public DeliveryRecord(
+            EventRecord event, Alert alert, DeliveryChannel channel, DeliveryStatus status, String emailRecipient) {
         this.id = UUID.randomUUID();
         this.event = event;
         this.alertId = alert.getId();
         this.alertName = alert.getName();
         this.channel = channel;
         this.status = status;
+        this.emailRecipient = emailRecipient;
     }
 
     @PrePersist
@@ -111,5 +116,9 @@ public class DeliveryRecord {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getEmailRecipient() {
+        return emailRecipient;
     }
 }

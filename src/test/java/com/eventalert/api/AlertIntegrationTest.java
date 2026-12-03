@@ -185,7 +185,7 @@ class AlertIntegrationTest {
                         ProcessingStatus.PENDING);
         event = eventRecordRepository.saveAndFlush(event);
         deliveryRecordRepository.saveAndFlush(
-                new DeliveryRecord(event, alert, DeliveryChannel.SLACK, DeliveryStatus.SIMULATED));
+                new DeliveryRecord(event, alert, DeliveryChannel.SLACK, DeliveryStatus.SIMULATED, null));
 
         mockMvc.perform(OperatorCsrfTestSupport.operatorDelete(mockMvc, "/api/alerts/" + alert.getId()))
                 .andExpect(status().isNoContent());

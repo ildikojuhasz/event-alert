@@ -20,6 +20,10 @@ spring:
     password: ${SMTP_PASSWORD:}
 
 app:
+  processing:
+    scheduler-enabled: true
+    poll-interval-ms: 2000
+    max-events-per-poll: 1
   delivery:
     # SIMULATED (default) or REAL
     mode: ${DELIVERY_MODE:SIMULATED}

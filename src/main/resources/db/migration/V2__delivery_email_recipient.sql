@@ -1,0 +1,1 @@
+ALTER TABLE delivery_records ADD COLUMN email_recipient VARCHAR(320);
