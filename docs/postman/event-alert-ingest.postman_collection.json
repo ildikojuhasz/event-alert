@@ -2,7 +2,7 @@
   "info": {
     "name": "Event Alert — functional tests",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Set collection variables INGEST_API_KEY, baseUrl (e.g. http://localhost:8080). Credentials are not stored in this file."
+    "description": "Set collection variables INGEST_API_KEY, OPERATOR_USERNAME, OPERATOR_PASSWORD, baseUrl (e.g. http://localhost:8080). Credentials are not stored in this file.\n\nRead workflow (SIMULATED): run only against DELIVERY_MODE=SIMULATED. Use Collection Runner (not single Send) for the polling step; set request delay 500 ms; polling limit 30 attempts."
   },
   "event": [
     {
@@ -14,8 +14,7 @@
           "pm.collectionVariables.set('runId', runId);",
           "pm.collectionVariables.set('externalIdBn', 'postman-bn-' + runId);",
           "pm.collectionVariables.set('externalIdMarket', 'postman-mkt-' + runId);",
-          "pm.collectionVariables.set('externalIdEq', 'postman-eq-' + runId);",
-          "pm.collectionVariables.set('externalIdDup', 'postman-dup-' + runId);"
+          "pm.collectionVariables.set('externalIdEq', 'postman-eq-' + runId);"
         ]
       }
     },
@@ -190,56 +189,66 @@
       }
     },
     {
-      "name": "Ingest — duplicate (409 DUPLICATE_EVENT)",
-      "event": [
+      "name": "Duplicate ingest workflow",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('status 409', () => pm.response.to.have.status(409));",
-              "pm.expect(pm.response.json().code).to.eql('DUPLICATE_EVENT');"
-            ]
+          "name": "1. Ingest first (201)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('duplicateExternalId', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('status 201', () => pm.response.to.have.status(201));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-API-Key", "value": "{{INGEST_API_KEY}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"postman\",\n  \"externalId\": \"{{duplicateExternalId}}\",\n  \"eventType\": \"BREAKING_NEWS\",\n  \"occurredAt\": \"2025-06-01T12:00:00Z\",\n  \"title\": \"First\"\n}"
+            },
+            "url": "{{baseUrl}}/api/events"
+          }
+        },
+        {
+          "name": "2. Ingest duplicate (409 DUPLICATE_EVENT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status 409', () => pm.response.to.have.status(409));",
+                  "pm.expect(pm.response.json().code).to.eql('DUPLICATE_EVENT');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-API-Key", "value": "{{INGEST_API_KEY}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"postman\",\n  \"externalId\": \"{{duplicateExternalId}}\",\n  \"eventType\": \"BREAKING_NEWS\",\n  \"occurredAt\": \"2025-06-01T12:00:00Z\",\n  \"title\": \"Changed title should not matter\"\n}"
+            },
+            "url": "{{baseUrl}}/api/events"
           }
         }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "X-API-Key", "value": "{{INGEST_API_KEY}}" },
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"source\": \"postman\",\n  \"externalId\": \"{{externalIdDup}}\",\n  \"eventType\": \"BREAKING_NEWS\",\n  \"occurredAt\": \"2025-06-01T12:00:00Z\",\n  \"title\": \"First\"\n}"
-        },
-        "url": "{{baseUrl}}/api/events"
-      }
-    },
-    {
-      "name": "Ingest — duplicate repeat (409)",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('status 409', () => pm.response.to.have.status(409));",
-              "pm.expect(pm.response.json().code).to.eql('DUPLICATE_EVENT');"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "POST",
-        "header": [
-          { "key": "X-API-Key", "value": "{{INGEST_API_KEY}}" },
-          { "key": "Content-Type", "value": "application/json" }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"source\": \"postman\",\n  \"externalId\": \"{{externalIdDup}}\",\n  \"eventType\": \"BREAKING_NEWS\",\n  \"occurredAt\": \"2025-06-01T12:00:00Z\",\n  \"title\": \"Changed title should not matter\"\n}"
-        },
-        "url": "{{baseUrl}}/api/events"
-      }
+      ]
     },
     {
       "name": "Alert workflow",
@@ -314,6 +323,22 @@
         },
         {
           "name": "3. GET /api/alerts/{id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.expect(b.id).to.eql(pm.collectionVariables.get('alertId'));",
+                  "pm.expect(b.eventType).to.eql('MARKET_MOVEMENT');",
+                  "pm.expect(b.criteriaSymbol).to.eql('MSFT');",
+                  "pm.expect(b.emailTo).to.eql('ops@example.com');",
+                  "pm.expect(b.slackEnabled).to.eql(false);"
+                ]
+              }
+            }
+          ],
           "request": {
             "auth": {
               "type": "basic",
@@ -334,7 +359,13 @@
               "script": {
                 "exec": [
                   "pm.test('200', () => pm.response.to.have.status(200));",
-                  "pm.expect(pm.response.json().eventType).to.eql('EARTHQUAKE');"
+                  "const b = pm.response.json();",
+                  "pm.expect(b.id).to.eql(pm.collectionVariables.get('alertId'));",
+                  "pm.expect(b.eventType).to.eql('EARTHQUAKE');",
+                  "pm.expect(b.minMagnitude).to.eql(0);",
+                  "pm.expect(b).to.not.have.property('criteriaSymbol');",
+                  "pm.expect(b).to.not.have.property('emailTo');",
+                  "pm.expect(b.slackEnabled).to.eql(true);"
                 ]
               }
             }
@@ -426,6 +457,275 @@
             },
             "method": "GET",
             "url": "{{baseUrl}}/api/alerts/{{alertId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read workflow (SIMULATED)",
+      "description": "Requires DELIVERY_MODE=SIMULATED. Run with Collection Runner only (not single Send). Recommended request delay: 500 ms. Poll limit: 30.",
+      "item": [
+        {
+          "name": "0. Initialize workflow",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('readWorkflowId', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('readKeyword', 'pw-read-' + pm.collectionVariables.get('readWorkflowId'));",
+                  "pm.collectionVariables.unset('readPollCount');",
+                  "pm.collectionVariables.unset('readPollFailed');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('workflow initialized', () => pm.expect(pm.collectionVariables.get('readKeyword')).to.be.a('string'));"]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/csrf"
+          }
+        },
+        {
+          "name": "1. GET /api/csrf",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('csrfToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/csrf"
+          }
+        },
+        {
+          "name": "2. POST /api/alerts (EMAIL + SLACK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('readAlertId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman read {{readWorkflowId}}\",\n  \"enabled\": true,\n  \"eventType\": \"BREAKING_NEWS\",\n  \"keywords\": [\"{{readKeyword}}\"],\n  \"emailTo\": \"postman-example@example.com\",\n  \"slackEnabled\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/alerts"
+          }
+        },
+        {
+          "name": "3. POST /api/events (ingest)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('workflowEventId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-API-Key", "value": "{{INGEST_API_KEY}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"postman\",\n  \"externalId\": \"read-{{readWorkflowId}}\",\n  \"eventType\": \"BREAKING_NEWS\",\n  \"occurredAt\": \"2025-06-01T12:00:00Z\",\n  \"title\": \"{{readKeyword}} headline\"\n}"
+            },
+            "url": "{{baseUrl}}/api/events"
+          }
+        },
+        {
+          "name": "4. Poll GET /api/events until COMPLETED",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "if (pm.collectionVariables.get('readPollFailed') === 'true') { return; }",
+                  "const max = 30;",
+                  "let n = parseInt(pm.collectionVariables.get('readPollCount') || '0', 10);",
+                  "if (n >= max) {",
+                  "  pm.collectionVariables.set('readPollFailed', 'true');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.collectionVariables.get('readPollFailed') === 'true') {",
+                  "  pm.test('COMPLETED within polling limit', () => { throw new Error('event did not reach COMPLETED within 30 attempts'); });",
+                  "  pm.execution.setNextRequest(null);",
+                  "  return;",
+                  "}",
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const events = pm.response.json();",
+                  "const eventId = pm.collectionVariables.get('workflowEventId');",
+                  "const match = events.find(e => e.id === eventId);",
+                  "pm.expect(match).to.be.an('object');",
+                  "if (match.processingStatus === 'FAILED') {",
+                  "  pm.collectionVariables.set('readPollFailed', 'true');",
+                  "  pm.test('event did not fail', () => { throw new Error('event reached FAILED'); });",
+                  "  pm.execution.setNextRequest(null);",
+                  "  return;",
+                  "}",
+                  "let n = parseInt(pm.collectionVariables.get('readPollCount') || '0', 10);",
+                  "pm.collectionVariables.set('readPollCount', String(n + 1));",
+                  "if (match.processingStatus !== 'COMPLETED') {",
+                  "  pm.execution.setNextRequest('4. Poll GET /api/events until COMPLETED');",
+                  "} else {",
+                  "  pm.collectionVariables.unset('readPollCount');",
+                  "  pm.collectionVariables.unset('readPollFailed');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/events"
+          }
+        },
+        {
+          "name": "5. GET /api/deliveries (two SIMULATED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.collectionVariables.get('readPollFailed') === 'true') { pm.execution.setNextRequest(null); return; }",
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "const eventId = pm.collectionVariables.get('workflowEventId');",
+                  "const alertId = pm.collectionVariables.get('readAlertId');",
+                  "const hits = list.filter(d => d.eventId === eventId && d.alertId === alertId);",
+                  "pm.expect(hits.length).to.eql(2);",
+                  "const channels = hits.map(d => d.channel).sort();",
+                  "pm.expect(channels).to.eql(['EMAIL', 'SLACK']);",
+                  "hits.forEach(d => {",
+                  "  pm.expect(d.status).to.eql('SIMULATED');",
+                  "  pm.expect(d.attemptedAt).to.be.a('string');",
+                  "});",
+                  "const email = hits.find(d => d.channel === 'EMAIL');",
+                  "pm.expect(email.emailRecipient).to.eql('postman-example@example.com');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/deliveries"
+          }
+        },
+        {
+          "name": "6. DELETE alert (retain deliveries)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.collectionVariables.get('readPollFailed') === 'true') { pm.execution.setNextRequest(null); return; }",
+                  "pm.test('204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "DELETE",
+            "header": [{ "key": "X-XSRF-TOKEN", "value": "{{csrfToken}}" }],
+            "url": "{{baseUrl}}/api/alerts/{{readAlertId}}"
+          }
+        },
+        {
+          "name": "7. GET deliveries after alert delete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.collectionVariables.get('readPollFailed') === 'true') { return; }",
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const eventId = pm.collectionVariables.get('workflowEventId');",
+                  "const alertId = pm.collectionVariables.get('readAlertId');",
+                  "const hits = pm.response.json().filter(d => d.eventId === eventId && d.alertId === alertId);",
+                  "pm.expect(hits.length).to.eql(2);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{OPERATOR_USERNAME}}" },
+                { "key": "password", "value": "{{OPERATOR_PASSWORD}}" }
+              ]
+            },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/deliveries"
           }
         }
       ]

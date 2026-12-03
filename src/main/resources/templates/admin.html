@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Event Alert Admin</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 1.5rem; line-height: 1.4; }
+        h1, h2 { margin-top: 2rem; }
+        table { border-collapse: collapse; width: 100%; margin-bottom: 1rem; }
+        th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; word-break: break-word; overflow-wrap: anywhere; }
+        th { background: #f4f4f4; }
+        .empty { color: #666; font-style: italic; }
+    </style>
+</head>
+<body>
+<h1>Event Alert — read-only admin</h1>
+
+<section>
+    <h2>Alerts</h2>
+    <p th:if="${#lists.isEmpty(alerts)}" class="empty">No alerts configured.</p>
+    <table th:if="${!#lists.isEmpty(alerts)}">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Enabled</th>
+            <th>Event type</th>
+            <th>Criteria</th>
+            <th>Channels</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="a : ${alerts}">
+            <td th:text="${a.id}">id</td>
+            <td th:text="${a.name}">name</td>
+            <td th:text="${a.enabled}">enabled</td>
+            <td th:text="${a.eventType}">type</td>
+            <td th:with="hasCriteria=${(a.keywords != null and !#lists.isEmpty(a.keywords)) or a.criteriaSymbol != null or a.minAbsChangePercent != null or a.minMagnitude != null}">
+                <span th:if="${!hasCriteria}" th:text="'Any event of this type'">any</span>
+                <span th:if="${a.keywords != null and !#lists.isEmpty(a.keywords)}" th:text="${a.keywords}">keywords</span>
+                <span th:if="${a.criteriaSymbol != null}" th:text="'symbol ' + ${a.criteriaSymbol}">symbol</span>
+                <span th:if="${a.minAbsChangePercent != null}" th:text="'|Δ| ≥ ' + ${a.minAbsChangePercent} + '%'">pct</span>
+                <span th:if="${a.minMagnitude != null}" th:text="'magnitude ≥ ' + ${a.minMagnitude}">mag</span>
+            </td>
+            <td>
+                <span th:if="${a.emailTo != null}" th:text="'EMAIL → ' + ${a.emailTo}">email</span>
+                <span th:if="${a.slackEnabled}" th:text="${a.emailTo != null ? ', SLACK' : 'SLACK'}">slack</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</section>
+
+<section>
+    <h2>Events</h2>
+    <p th:if="${#lists.isEmpty(events)}" class="empty">No events ingested.</p>
+    <table th:if="${!#lists.isEmpty(events)}">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Source</th>
+            <th>External ID</th>
+            <th>Type</th>
+            <th>Title</th>
+            <th>Occurred at</th>
+            <th>Status</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="e : ${events}">
+            <td th:text="${e.id}">id</td>
+            <td th:text="${e.source}">source</td>
+            <td th:text="${e.externalId}">external</td>
+            <td th:text="${e.eventType}">type</td>
+            <td th:text="${e.title}">title</td>
+            <td th:text="${e.occurredAt}">time</td>
+            <td th:text="${e.processingStatus}">status</td>
+        </tr>
+        </tbody>
+    </table>
+</section>
+
+<section>
+    <h2>Deliveries</h2>
+    <p th:if="${#lists.isEmpty(deliveries)}" class="empty">No delivery records.</p>
+    <table th:if="${!#lists.isEmpty(deliveries)}">
+        <thead>
+        <tr>
+            <th>Delivery ID</th>
+            <th>Event ID</th>
+            <th>Alert ID</th>
+            <th>Alert name</th>
+            <th>Channel</th>
+            <th>Email recipient</th>
+            <th>Status</th>
+            <th>Attempted at</th>
+            <th>Error</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="d : ${deliveries}">
+            <td th:text="${d.id}">id</td>
+            <td th:text="${d.eventId}">event</td>
+            <td th:text="${d.alertId}">alert</td>
+            <td th:text="${d.alertName}">name</td>
+            <td th:text="${d.channel}">channel</td>
+            <td th:text="${d.emailRecipient}">recipient</td>
+            <td th:text="${d.status}">status</td>
+            <td th:text="${d.attemptedAt}">attempt</td>
+            <td th:text="${d.errorMessage}">error</td>
+        </tr>
+        </tbody>
+    </table>
+</section>
+</body>
+</html>

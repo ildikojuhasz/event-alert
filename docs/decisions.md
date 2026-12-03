@@ -82,7 +82,7 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Operator password | BCrypt in-memory user (plaintext from env) |
 | Rejected | JWT, refresh tokens, DB users, CSRF disabled for Postman convenience, single combined filter chain |
 
-**Test-only stubs:** `OperatorEndpointStubs` lives in `src/test/java`, imported only by `SecurityIntegrationTest`, so production artifacts exclude stand-in operator routes.
+**Operator read routes (Inc 8+):** `GET /api/events`, `GET /api/deliveries`, and `GET /admin` are implemented in production; no test stub controllers.
 
 ## Increment 3 — event ingest
 
@@ -159,3 +159,15 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Lifecycle | Plan (TX) → execute transports (no TX) → record outcome per delivery (TX) → `COMPLETED` when no `PENDING` deliveries |
 | Limitations | No retries; `SENT` = transport acceptance only; external SMTP/Slack acceptance unverified without authorized provider tests |
 | Verification | Engineering validation recorded **2026-12-03** (assignment date); environment clock may differ |
+
+## Increment 8 — read APIs and admin
+
+| Item | Decision |
+|------|----------|
+| REST | `GET /api/events`, `GET /api/deliveries` — operator Basic; response DTOs only |
+| Admin | `GET /admin` Thymeleaf; `ApplicationReadService`; text escaping; no writes |
+| Event DTO | Common `summary` for all types; omit incompatible type-specific fields (D58) |
+| Sort | Events/deliveries: `createdAt` desc then `id` desc; alerts: `name` asc then `id` asc (D59) |
+| Admin UX | “Any event of this type” when no criteria; wrapping cells (D60) |
+| Limits | No pagination/filter/search; non-atomic admin snapshot; manual refresh (D67) |
+| Postman | Collection v2.1 JSON; D68 removed invalid trailing comma in collection prerequest `exec` (found on manual import) |

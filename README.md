@@ -47,6 +47,10 @@ Operator mutating calls use **HTTP Basic** plus **cookie CSRF** (stateless auth;
 
 Producer ingest (`POST /api/events`) uses only `X-API-Key` — no CSRF.
 
+Operator read-only: `GET /api/events`, `GET /api/deliveries`, and browser `GET /admin` (HTTP Basic, no CSRF on GET). These endpoints return full lists (no pagination). The admin page is for small datasets; refresh manually to see new processing results.
+
+Postman **Read workflow (SIMULATED)** must run in **Collection Runner** with **DELIVERY_MODE=SIMULATED** (request delay ~500 ms; poll limit 30). See collection description.
+
 Use HTTPS in non-local environments so CSRF cookies are not sent over cleartext.
 
 ## Build and test

@@ -19,7 +19,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
@@ -30,7 +29,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(OperatorEndpointStubs.class)
 class SecurityIntegrationTest {
 
     private static final String OPERATOR_USER = "test-operator";
@@ -57,7 +55,8 @@ class SecurityIntegrationTest {
                         .header(IngestApiKeyAuthenticationFilter.API_KEY_HEADER, INGEST_KEY)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
 
     @Test
@@ -73,7 +72,8 @@ class SecurityIntegrationTest {
                         .with(httpBasic(OPERATOR_USER, OPERATOR_PASSWORD))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
-                .andExpect(status().is4xxClientError());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
 
     @Test
@@ -199,5 +199,34 @@ class SecurityIntegrationTest {
     void operatorReadWithoutSubmittedCsrfSucceeds() throws Exception {
         mockMvc.perform(get("/api/alerts").with(httpBasic(OPERATOR_USER, OPERATOR_PASSWORD)))
                 .andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @MethodSource("unsupportedOperatorReadMethods")
+    void unsupportedMethodsOnReadEndpointsAreDenied(
+            MockHttpServletRequestBuilder request, boolean requiresCsrf) throws Exception {
+        if (requiresCsrf) {
+            MvcResult csrfResult = mockMvc.perform(get("/api/csrf").with(httpBasic(OPERATOR_USER, OPERATOR_PASSWORD)))
+                    .andExpect(status().isOk())
+                    .andReturn();
+            Cookie csrfCookie = csrfResult.getResponse().getCookie("XSRF-TOKEN");
+            String token = JsonPath.read(csrfResult.getResponse().getContentAsString(), "$.token");
+            mockMvc.perform(
+                            request.with(httpBasic(OPERATOR_USER, OPERATOR_PASSWORD))
+                                    .cookie(csrfCookie)
+                                    .header("X-XSRF-TOKEN", token))
+                    .andExpect(status().isForbidden());
+        } else {
+            mockMvc.perform(request.with(httpBasic(OPERATOR_USER, OPERATOR_PASSWORD)))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+  private static Stream<Arguments> unsupportedOperatorReadMethods() {
+        return Stream.of(
+                Arguments.of(post("/api/deliveries"), true),
+                Arguments.of(put("/api/events"), true),
+                Arguments.of(delete("/admin"), true),
+                Arguments.of(post("/admin"), true));
     }
 }

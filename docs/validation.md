@@ -104,3 +104,36 @@ Record commands, outcomes, and notes per increment. Do not claim passes without 
 | Lifecycle | `DeliveryOutcomeServiceTest` | Terminal transitions; reject overwrite | Passed | Yes |
 | External REAL smoke | Manual SMTP/Slack | Provider acceptance | **Not run** | Documented |
 | SIMULATED startup | `DefaultProfileStartupIntegrationTest` | No SMTP/Slack required | Passed in full verify | Yes |
+
+## Increment 7 — commit note
+
+Increment 7 commit `19dd642` (`feat: notification delivery with simulated and real channels`) was created **manually** after an automated `git commit` in the agent environment failed with `error: unknown option 'trailer'` (root cause not verified here).
+
+## Increment 8 — Admin view and read APIs (D58–D68)
+
+| Check | Command / action | Expected | Actual | Pass? |
+|-------|------------------|----------|--------|-------|
+| Full verify | `mvn verify` | All tests green | **191 tests**, 0 failures (2026-12-03) | Yes |
+| D58–D67 | Review corrections | Summary preservation, sort, admin UX, tests, security, Postman | Implemented | Yes |
+| DTO / mapping | `EventReadResponseTest`, `AdminReadIntegrationTest` | All event types; earthquake summary | Passed | Yes |
+| Security | `SecurityIntegrationTest` | 400 `VALIDATION_ERROR`; unsupported methods on read routes | Passed | Yes |
+| D68 Postman JSON | `node -e "JSON.parse(...)"` | Valid collection v2.1 | Trailing comma removed from collection prerequest `exec`; prior agent check was insufficient; defect found on **manual Postman import** | Yes |
+| Postman (Cursor) | Newman | Automated run | **Not executed** in agent environment | N/A |
+| Postman (manual) | Collection Runner + browser | User acceptance (2026-12-03) | **Passed**: import, ingest, duplicate, alert CRUD, SIMULATED read workflow (repeatable), admin UI | Yes (manual) |
+| HTTP smoke (Cursor) | Isolated port / in-memory H2 | Partial automated smoke | Passed on **18089** when default `./data` locked | Partial (agent only) |
+| Credentials in diff | Review | No secrets / no `./data/` files staged | None found | Yes |
+
+### Read-side MVP limitations (D67)
+
+- `GET /api/events` and `GET /api/deliveries` return full datasets (no pagination or filtering).
+- Admin page targets small datasets and trusted operators; manual refresh required.
+- Admin sections load in separate read-only transactions (not one atomic snapshot).
+
+### Manual acceptance (operator; not executed by Cursor)
+
+Verified against running app with file-backed H2, corrected Postman collection (variables set after import), and browser admin:
+
+- Normal startup; all ingest and workflow folders; repeated read workflow without DB cleanup.
+- Admin: all event types, criteria, destinations, COMPLETED processing, one-to-many matching, EMAIL+SLACK SIMULATED deliveries, captured recipients, attempt timestamps, deliveries after alert delete.
+- Initial Postman **401** resolved via collection variables — no code change.
+- **REAL SMTP/Slack provider delivery not verified.**
