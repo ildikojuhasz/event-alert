@@ -55,7 +55,7 @@ Record commands, outcomes, and notes per increment. Do not claim passes without 
 | Full verify | `mvn verify` | All tests green | **91 tests, 0 failures** (2026-12-02) | Yes |
 | CRUD + validation | `AlertIntegrationTest`, `AlertValidationIntegrationTest` | D16–D22 corrections, CSRF HttpOnly, matrix coverage | Passed | Yes |
 | Security regression | `SecurityIntegrationTest` | HttpOnly `XSRF-TOKEN`; producer/operator separation | Passed | Yes |
-| Postman | Newman / manual | Ingest + alert workflow in `docs/postman/` | **Not executed** (Newman unavailable in agent environment) | Documented |
+| Postman | Newman / manual | Ingest + alert workflow in `docs/postman/` | **Manual Alert Workflow all steps passed** (2026-12-03); Newman not run | Yes (manual) |
 | HTTP smoke | Manual PowerShell against running app | Ingest + CSRF + alert CRUD | Ingest **200**; CSRF cookie **HttpOnly**; alert POST **401** (session did not retain CSRF cookie + Basic in one `Invoke-RestMethod` flow — coverage via integration tests) | Partial |
 | Review corrections | Code review D16–D25 | Approved fixes only | Implemented; post-commit fix for D18 DB microsecond alignment | Yes |
 
@@ -69,7 +69,7 @@ Record commands, outcomes, and notes per increment. Do not claim passes without 
 | Real HTTP tests | `OperatorRealHttpSecurityIntegrationTest` | Tomcat + cookie jar: 201/403/401 matrix | **7 tests**, 0 failures | Yes |
 | MockMvc regression | `SecurityIntegrationTest` | Unchanged CSRF expectations | Passed in full verify | Yes |
 | Full verify | `mvn verify` | All tests green | **121 tests**, 0 failures (2026-12-03) | Yes |
-| Postman execution | Newman / manual | Updated collection | **Not executed** in agent environment | Pending manual |
+| Postman execution | Newman / manual | Updated collection | **Manual Alert Workflow passed** (2026-12-03, running app); Newman **not** run | Yes (manual) |
 
 ## Increment 5 — Alert matching (review; uncommitted)
 
