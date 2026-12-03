@@ -24,7 +24,7 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Importance | Subscriber-relative via alert criteria only |
 | Dedup | `(source, externalId)` unique; HTTP 409 `DUPLICATE_EVENT` |
 | Processing | Async poller; **no** startup reset of `PROCESSING` |
-| Completion | Event `COMPLETED` only after all delivery attempts recorded |
+| Completion | Event `COMPLETED` when all planned deliveries have terminal persisted outcomes, or when no alerts match at planning time |
 | Alert delete | Hard delete; preserve delivery history with historical alert id/name |
 | Users | No accounts; operator-trusted email validation |
 
@@ -51,8 +51,8 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Dedup | `UNIQUE (source, external_id)` on `events` |
 | Delivery history | Immutable `alert_id` (UUID) + `alert_name` on `delivery_records`; **no FK** to `alerts` (hard delete alerts) |
 | Indexes | `events.processing_status`, `delivery_records.event_id` only |
-| Repositories | JPA built-in methods only (YAGNI) through Increment 5 |
-| Local Flyway checksum | If `./data/` was migrated before V1 edits: delete `./data/` and re-run; do **not** disable checksum validation |
+| Repositories | Spring Data derived/query methods added when required (see Increment 5+) — not a generic custom query layer |
+| Local Flyway checksum (historical) | During Inc 1 development, **disposable** reset of `./data/` was used after editing `V1` before release — see validation.md. **D69:** applied migrations stay immutable; use new versioned migrations for schema changes |
 
 **Alternatives rejected:** soft delete, alert restoration, delivery→alert JPA association.
 
@@ -64,7 +64,7 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | 3 | Map DB unique violations to HTTP 409 under concurrent ingest (existence check insufficient) |
 | 4 | Full PUT clears obsolete type-specific criteria |
 | 4 | Keyword-only updates maintain `alerts.updated_at` correctly |
-| 4–6 | Load lazy keyword collections inside transactions |
+| 4–6 | Keyword `@ElementCollection` access inside `@Transactional` matching (implemented; **D26** retired standalone lazy-init) |
 | 6 | Bounded query for next `PENDING` event (not load-all) |
 
 ## Increment 2 — security
@@ -75,7 +75,8 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Producer | `X-API-Key` header; constant-time compare via `MessageDigest.isEqual` (UTF-8 bytes); principal `ingest-producer` (no secrets in principal/logs) |
 | Operator | HTTP Basic; authorities `OPERATOR` on allowlisted methods/paths only |
 | Credentials | `@NotBlank` on `app.security.*`; binding fails on missing/blank/whitespace (`ApplicationContextRunner` + Jakarta Validation tests) |
-| CSRF | `CookieCsrfTokenRepository` (`httpOnly=false`, path `/`) on operator chain; `GET /api/csrf` (operator) materializes token + `XSRF-TOKEN` cookie; state-changing operator requests require `X-XSRF-TOKEN` header + cookie; safe GETs without submitted CSRF |
+| CSRF (original) | `CookieCsrfTokenRepository` with default non-HttpOnly cookie (documented pre-Inc 4) |
+| CSRF (**supersedes → D25 / Inc 4**) | **HttpOnly** `XSRF-TOKEN` cookie; token duplicated in `GET /api/csrf` JSON; mutating requests need header + cookie |
 | HTTPS | Cookie CSRF assumes HTTPS in non-local deployment (`Secure` flag behavior per Spring Security defaults + reverse proxy) |
 | Postman (operator writes) | `GET /api/csrf` with Basic auth → copy `token` and `Set-Cookie: XSRF-TOKEN` → send both on `POST`/`PUT`/`DELETE` to operator APIs |
 | Sessions | `STATELESS` |
@@ -110,7 +111,7 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Keywords | Max 255 chars after trim; optional on `BREAKING_NEWS` |
 | Market symbol | Empty/whitespace `criteriaSymbol` → `400`; omit/null → unrestricted |
 | Email | Jakarta Mail `InternetAddress` syntactic validation only (single address; no deliverability check) |
-| CSRF cookie | Default `CookieCsrfTokenRepository` (**HttpOnly**); token via `GET /api/csrf` body |
+| CSRF cookie | **HttpOnly** (supersedes Increment 2 non-HttpOnly note — **D25**) |
 | CSRF vs Tomcat ERROR dispatch | `dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()` on operator chain so a failed CSRF check returns **403** instead of **401** after internal `/error` dispatch |
 | Postman CSRF sync | Collection-level test script mirrors `XSRF-TOKEN` cookie into `csrfToken` after each response |
 
@@ -118,7 +119,8 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 
 | Item | Decision |
 |------|----------|
-| Components | `AlertMatcher` (pure rules) + `AlertMatchingService` (`findByEnabledTrueAndEventType`, lazy keyword init) |
+| Components | `AlertMatcher` + `AlertMatchingService`; `AlertRepository.findByEnabledTrueAndEventType` |
+| Keywords | `@ElementCollection` loaded inside matching `@Transactional` boundary (**D26** removed separate eager keyword init hack) |
 | Scope | No HTTP, poller, delivery, or notification side effects |
 | News | Empty/null keywords ⇒ match all; else case-insensitive substring OR across title+summary (`Locale.ROOT`) |
 | Market | Optional exact symbol + optional `abs(changePercent) >= minAbsChangePercent` (AND when both set) |
@@ -133,7 +135,8 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Worker | Single instance; `EventProcessorScheduler` + `fixedDelay` poll; `max-events-per-poll` bound |
 | Scheduler tests | Disabled in `test` profile; per-test enable for Awaitility |
 | Claim | `EventClaimService` `@Transactional`: oldest `PENDING` → `PROCESSING`, commit |
-| Planning | `EventDeliveryPlanningService` `@Transactional`: match at processing time; create `PENDING` deliveries; **COMPLETED** only when zero matches |
+| Planning | `EventDeliveryPlanningService` `@Transactional`: match at processing time; **immediate `COMPLETED`** when zero matches; else create `PENDING` deliveries |
+| Repositories (Inc 6+) | `EventRecordRepository.findFirstByProcessingStatusOrderByCreatedAtAsc`; `DeliveryRecordRepository` event/status queries for completion and notification loading |
 | Pending deliveries | Events with planned deliveries stay **`PROCESSING`** until Increment 7 executes notifications |
 | Orchestration | `EventProcessingOrchestrator` non-transactional; calls separate transactional services (no self-invocation) |
 | Failure | `EventProcessingFailureService` marks `FAILED` in a fresh transaction after planning errors |
@@ -171,3 +174,45 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Admin UX | “Any event of this type” when no criteria; wrapping cells (D60) |
 | Limits | No pagination/filter/search; non-atomic admin snapshot; manual refresh (D67) |
 | Postman | Collection v2.1 JSON; D68 removed invalid trailing comma in collection prerequest `exec` (found on manual import) |
+
+### D69 — Flyway (submission)
+
+| Item | Decision |
+|------|----------|
+| Immutability | Never edit migrations already applied to a database you keep |
+| Evolution | New `V{n}__*.sql` files only |
+| Local disposable DB | Optional delete `./data/` **only** when intentional data loss is acceptable |
+| Forbidden | Disabling checksum validation to mask edited history |
+
+## MVP submission limitations (confirmed)
+
+| Limitation | Confirmed in implementation |
+|------------|---------------------------|
+| No live feeds; ingest API / Postman only | Yes |
+| No global event importance | Yes — alert criteria only |
+| Fixed three event types | Yes |
+| Single-tenant operator trust model | Yes — Basic + API key |
+| No user accounts / ownership | Yes |
+| One Slack webhook URL in configuration | Yes |
+| Single instance + background poller | Yes |
+| No notification retries or replay API | Yes |
+| No automatic reset of `PROCESSING` | Yes |
+| No exactly-once delivery | Yes |
+| Provider `SENT` ≠ guaranteed receipt | Yes |
+| REAL SMTP/Slack not externally verified | Yes |
+| Full read datasets; no pagination/filter | Yes |
+| Admin not atomic snapshot | Yes |
+| No untrusted public deployment guarantees | Yes |
+
+## Review corrections summary (D1–D68)
+
+**Not a complete itemized index** — each `D{n}` is not separately duplicated in validation.md. Use:
+
+- [validation.md](validation.md) for **increment-level** evidence and milestone notes
+- [process/prompt-log.md](process/prompt-log.md) for chronological navigation
+- [ai-history/cursor_project_analysis_and_planning.md](ai-history/cursor_project_analysis_and_planning.md) for detailed Cursor prompts, proposals, reviews, and approvals (including rejected paths) — export included in submission; not asserted complete for all IDE sessions
+- [process/prompt-log.md](process/prompt-log.md) for navigation and submission packaging of interaction records
+- Independent ChatGPT review — shared link in submission email only (no transcript file or URL in this repository)
+- Operator / IDE transcripts for material not exported to the repo (completeness not verified from the repo alone)
+
+Representative cross-cutting corrections: CSRF **403** + HttpOnly (**D25**, Inc 4), processor transaction boundaries (Inc 6), notification lifecycle (Inc 7), read APIs/admin (Inc 8), Postman JSON (**D68**).
