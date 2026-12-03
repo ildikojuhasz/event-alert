@@ -58,3 +58,24 @@ Record commands, outcomes, and notes per increment. Do not claim passes without 
 | Postman | Newman / manual | Ingest + alert workflow in `docs/postman/` | **Not executed** (Newman unavailable in agent environment) | Documented |
 | HTTP smoke | Manual PowerShell against running app | Ingest + CSRF + alert CRUD | Ingest **200**; CSRF cookie **HttpOnly**; alert POST **401** (session did not retain CSRF cookie + Basic in one `Invoke-RestMethod` flow — coverage via integration tests) | Partial |
 | Review corrections | Code review D16–D25 | Approved fixes only | Implemented; post-commit fix for D18 DB microsecond alignment | Yes |
+
+### Increment 4 corrective — CSRF status + Postman sync (2026-12-03)
+
+| Check | Command / action | Expected | Actual | Pass? |
+|-------|------------------|----------|--------|-------|
+| Root cause | Postman + TRACE | CSRF failure returned **401** via secondary `/error` dispatch + `BasicAuthenticationEntryPoint` | Confirmed; operator chain lacked `DispatcherType.ERROR` permit | Documented |
+| Fix | `SecurityConfig` | Preserve **403** for missing/invalid CSRF | `dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()` | Yes |
+| Postman | Collection test script | Keep `csrfToken` in sync with `XSRF-TOKEN` cookie after rotated `Set-Cookie` | Collection-level sync script added | Yes |
+| Real HTTP tests | `OperatorRealHttpSecurityIntegrationTest` | Tomcat + cookie jar: 201/403/401 matrix | **7 tests**, 0 failures | Yes |
+| MockMvc regression | `SecurityIntegrationTest` | Unchanged CSRF expectations | Passed in full verify | Yes |
+| Full verify | `mvn verify` | All tests green | **121 tests**, 0 failures (2026-12-03) | Yes |
+| Postman execution | Newman / manual | Updated collection | **Not executed** in agent environment | Pending manual |
+
+## Increment 5 — Alert matching (review; uncommitted)
+
+| Check | Command / action | Expected | Actual | Pass? |
+|-------|------------------|----------|--------|-------|
+| Unit matrix | `AlertMatcherTest` | M2–M4 rules, 0/1/N matches | Passed | Yes |
+| Repository + lazy keywords | `AlertMatchingIntegrationTest` | Keywords loaded inside `@Transactional` read | Passed | Yes |
+| Full verify | `mvn verify` | All tests green | **121 tests**, 0 failures (2026-12-03) | Yes |
+| Wiring to ingest/processor | Code review | Matcher only; no async notify | Not wired yet | By design |

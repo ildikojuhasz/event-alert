@@ -111,3 +111,16 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Market symbol | Empty/whitespace `criteriaSymbol` → `400`; omit/null → unrestricted |
 | Email | Jakarta Mail `InternetAddress` syntactic validation only (single address; no deliverability check) |
 | CSRF cookie | Default `CookieCsrfTokenRepository` (**HttpOnly**); token via `GET /api/csrf` body |
+| CSRF vs Tomcat ERROR dispatch | `dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()` on operator chain so a failed CSRF check returns **403** instead of **401** after internal `/error` dispatch |
+| Postman CSRF sync | Collection-level test script mirrors `XSRF-TOKEN` cookie into `csrfToken` after each response |
+
+## Increment 5 — alert matching
+
+| Item | Decision |
+|------|----------|
+| Components | `AlertMatcher` (pure rules) + `AlertMatchingService` (`findByEnabledTrueAndEventType`, lazy keyword init) |
+| Scope | No HTTP, poller, delivery, or notification side effects |
+| News | Empty/null keywords ⇒ match all; else case-insensitive substring OR across title+summary (`Locale.ROOT`) |
+| Market | Optional exact symbol + optional `abs(changePercent) >= minAbsChangePercent` (AND when both set) |
+| Earthquake | Optional inclusive `magnitude >= minMagnitude` |
+| Limitations | Substring keywords only; no semantic matching; missing numeric event fields fail threshold criteria |

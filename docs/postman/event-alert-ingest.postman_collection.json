@@ -18,6 +18,18 @@
           "pm.collectionVariables.set('externalIdDup', 'postman-dup-' + runId);"
         ]
       }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const token = pm.cookies.get('XSRF-TOKEN');",
+          "if (token) {",
+          "    pm.collectionVariables.set('csrfToken', token);",
+          "}"
+        ]
+      }
     }
   ],
   "variable": [

@@ -57,7 +57,8 @@ class ApplicationContextRestartPersistenceTest {
                         datasourceProperty,
                         "--app.security.ingest-api-key=test-ingest-key",
                         "--app.security.operator-username=test-operator",
-                        "--app.security.operator-password=test-operator-password");
+                        "--app.security.operator-password=test-operator-password",
+                        "--server.port=0");
     }
 
     private static String jdbcUrlUsedByContext(ConfigurableApplicationContext context) {

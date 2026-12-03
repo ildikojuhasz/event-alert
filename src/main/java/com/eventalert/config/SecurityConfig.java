@@ -19,6 +19,7 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import jakarta.servlet.DispatcherType;
 
 @Configuration
 @EnableWebSecurity
@@ -72,7 +73,8 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(
                         auth ->
-                                auth.requestMatchers(HttpMethod.GET, "/api/events")
+                                auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                                        .requestMatchers(HttpMethod.GET, "/api/events")
                                         .hasAuthority(OPERATOR_AUTHORITY)
                                         .requestMatchers(HttpMethod.POST, "/api/alerts")
                                         .hasAuthority(OPERATOR_AUTHORITY)
