@@ -104,8 +104,11 @@ class EventProcessingSchedulerIntegrationTest {
                 .untilAsserted(
                         () -> {
                             assertThat(eventRecordRepository.findById(eventId).orElseThrow().getProcessingStatus())
-                                    .isEqualTo(ProcessingStatus.PROCESSING);
+                                    .isEqualTo(ProcessingStatus.COMPLETED);
                             assertThat(deliveryRecordRepository.countByEvent_Id(eventId)).isEqualTo(1);
+                            assertThat(
+                                            deliveryRecordRepository.findByEvent_Id(eventId).getFirst().getStatus())
+                                    .isEqualTo(com.eventalert.domain.DeliveryStatus.SIMULATED);
                         });
     }
 }

@@ -69,7 +69,7 @@ class EventProcessingRestartIntegrationTest {
 
             assertThat(orchestrator.processOne()).isTrue();
             assertThat(eventRecordRepository.findById(pendingId).orElseThrow().getProcessingStatus())
-                    .isEqualTo(ProcessingStatus.PROCESSING);
+                    .isEqualTo(ProcessingStatus.COMPLETED);
             assertThat(deliveryRecordRepository.countByEvent_Id(pendingId)).isEqualTo(1);
 
             assertThat(orchestrator.processOne()).isFalse();

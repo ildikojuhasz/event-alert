@@ -108,7 +108,7 @@ class EventDeliveryPlanningRollbackIntegrationTest {
 
         assertThat(orchestrator.processOne()).isTrue();
         assertThat(eventRecordRepository.findById(nextEvent.getId()).orElseThrow().getProcessingStatus())
-                .isEqualTo(ProcessingStatus.PROCESSING);
+                .isEqualTo(ProcessingStatus.COMPLETED);
         assertThat(deliveryRecordRepository.countByEvent_Id(nextEvent.getId())).isEqualTo(1);
     }
 }

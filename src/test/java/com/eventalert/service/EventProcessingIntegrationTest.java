@@ -109,10 +109,11 @@ class EventProcessingIntegrationTest {
                         DeliveryChannel.SLACK,
                         DeliveryChannel.EMAIL,
                         DeliveryChannel.SLACK);
-        assertThat(deliveries).allMatch(d -> d.getStatus() == DeliveryStatus.PENDING);
+        assertThat(deliveries).allMatch(d -> d.getStatus() == DeliveryStatus.SIMULATED);
+        assertThat(deliveries).allMatch(d -> d.getAttemptedAt() != null);
 
         assertThat(eventRecordRepository.findById(eventId).orElseThrow().getProcessingStatus())
-                .isEqualTo(ProcessingStatus.PROCESSING);
+                .isEqualTo(ProcessingStatus.COMPLETED);
         assertThat(deliveries).filteredOn(d -> d.getAlertId().equals(emailOnly.getId())).hasSize(1);
         assertThat(deliveries).filteredOn(d -> d.getAlertId().equals(slackOnly.getId())).hasSize(1);
         assertThat(deliveries).filteredOn(d -> d.getAlertId().equals(combined.getId())).hasSize(2);
@@ -127,6 +128,8 @@ class EventProcessingIntegrationTest {
         orchestrator.processOne();
 
         assertThat(deliveryRecordRepository.findByEvent_Id(eventId)).hasSize(2);
+        assertThat(eventRecordRepository.findById(eventId).orElseThrow().getProcessingStatus())
+                .isEqualTo(ProcessingStatus.COMPLETED);
     }
 
     @Test

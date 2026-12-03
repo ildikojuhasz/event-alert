@@ -142,3 +142,20 @@ Entries: **Decision** | **Alternatives** | **Rationale** | **Limitations** | **R
 | Email recipient | Flyway V2 `delivery_records.email_recipient` captured at planning; immutable |
 | Failure logging | Orchestrator logs processing errors; `markFailed` silent; FAILED persistence not guaranteed if DB unavailable |
 | Config validation | `@Positive` on `pollIntervalMs` and `maxEventsPerPoll` |
+
+## Increment 7 — notification delivery
+
+| Item | Decision |
+|------|----------|
+| Channels | `NotificationChannel` (EMAIL, SLACK); `NotificationDispatcher` rejects duplicate registrations and missing implementations |
+| Modes | `SIMULATED` default (`@NotNull` on `app.delivery.mode`); missing/invalid mode never implies `REAL` |
+| REAL config | Channel-specific validation at delivery time via `RealModeDeliveryGuard`; `SIMULATED` needs no provider config |
+| SMTP | Env-driven auth/STARTTLS (`SMTP_AUTH`, `SMTP_STARTTLS`, default `true`); finite timeouts; no hardcoded credentials |
+| Slack | HTTPS webhook host allowlist; JSON payload with `mrkdwn: false`, `link_names: false`, escaped text |
+| Errors | Controlled `NotificationFailureDescriptions` only; no raw provider bodies, URLs, or exception text in persistence/logs |
+| Outcomes | `PENDING` → `SENT` \| `FAILED` \| `SIMULATED` only; terminal rows not overwritten; `attemptedAt` before dispatch |
+| Failures | Expected transport/config → per-delivery `FAILED`; unexpected execution/persistence → event `FAILED` via existing path |
+| Recipient | Immutable `delivery_records.email_recipient` for EMAIL |
+| Lifecycle | Plan (TX) → execute transports (no TX) → record outcome per delivery (TX) → `COMPLETED` when no `PENDING` deliveries |
+| Limitations | No retries; `SENT` = transport acceptance only; external SMTP/Slack acceptance unverified without authorized provider tests |
+| Verification | Engineering validation recorded **2026-12-03** (assignment date); environment clock may differ |

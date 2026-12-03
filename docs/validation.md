@@ -87,9 +87,20 @@ Record commands, outcomes, and notes per increment. Do not claim passes without 
 |-------|------------------|----------|--------|-------|
 | Full verify | `mvn verify` | All tests green | **143 tests**, 0 failures (2026-12-03) | Yes |
 | Corrections D31–D38 | Review items | Validation, rollback, recipient, scheduler isolation | Implemented | Yes |
-| Notifications | Code review | Planning only until Inc 7 | By design | Yes |
-| Processing matrix | `EventProcessingIntegrationTest` + related | Claim, plan, channels, no dup, stuck PROCESSING | Passed | Yes |
-| Scheduler | `EventProcessingSchedulerIntegrationTest` | Awaitility + enabled scheduler | Passed | Yes |
-| Failure path | `EventProcessingFailureIntegrationTest` | `FAILED` persisted | Passed | Yes |
-| Restart | `EventProcessingRestartIntegrationTest` | `PENDING` after context restart | Passed | Yes |
-| Notifications | Code review | No SMTP/Slack execution | Not implemented (Inc 7) | By design |
+| Notifications | Code review | Planning only (pre–Inc 7) | Superseded by Inc 7 | Yes |
+
+## Increment 7 — Notification delivery (D39–D57)
+
+| Check | Command / action | Expected | Actual | Pass? |
+|-------|------------------|----------|--------|-------|
+| Full verify | `mvn verify` | All tests green | **166 tests**, 0 failures (2026-12-03) | Yes |
+| Corrections D39–D57 | Review matrix | Dispatcher, guards, lifecycle, tests, docs | Implemented | Yes |
+| Modes | `NotificationDispatcherTest`, `RealModeDeliveryGuardTest` | SIMULATED default; duplicate/missing channel; per-field REAL gates | Passed | Yes |
+| Slack transport | `SlackNotificationChannelTest` (MockWebServer) | JSON payload, HTTP matrix, timeout, no secret leakage | Passed | Yes |
+| Email transport | `EmailNotificationChannelTest` | Mime capture, header safety, controlled SMTP failures | Passed | Yes |
+| Concurrency | `NotificationDeliveryIntegrationTest` | Latch-based ingest independence | Passed | Yes |
+| REAL mixed | `RealModeMixedDeliveryIntegrationTest` | SENT + FAILED, timestamps, no repeat | Passed | Yes |
+| Tx boundary | `NotificationTransactionBoundaryIntegrationTest` | No active TX during channel call; PENDING visible | Passed | Yes |
+| Lifecycle | `DeliveryOutcomeServiceTest` | Terminal transitions; reject overwrite | Passed | Yes |
+| External REAL smoke | Manual SMTP/Slack | Provider acceptance | **Not run** | Documented |
+| SIMULATED startup | `DefaultProfileStartupIntegrationTest` | No SMTP/Slack required | Passed in full verify | Yes |

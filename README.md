@@ -28,6 +28,7 @@ $env:INGEST_API_KEY = "your-ingest-key"
 $env:OPERATOR_USERNAME = "operator"
 $env:OPERATOR_PASSWORD = "change-me"
 $env:DELIVERY_MODE = "SIMULATED"
+# Optional REAL mode: SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, SMTP_AUTH, SMTP_STARTTLS, MAIL_FROM, SLACK_WEBHOOK_URL (see .env.example).
 mvn spring-boot:run
 ```
 
